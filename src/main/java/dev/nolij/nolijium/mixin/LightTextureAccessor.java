@@ -1,4 +1,5 @@
-package dev.nolij.nolijium.mixin;
+//? if <26.1 {
+/*package dev.nolij.nolijium.mixin;
 
 import net.minecraft.client.renderer.LightTexture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,3 +12,4 @@ public interface LightTextureAccessor {
 	void nolijium$setUpdateLightTexture(boolean updateLightTexture);
 	
 }
+*///? }

@@ -1,4 +1,5 @@
-package dev.nolij.nolijium.impl.integration.embeddium;
+//? if embeddium {
+/*package dev.nolij.nolijium.impl.integration.embeddium;
 
 import com.google.common.collect.ImmutableList;
 import dev.nolij.nolijium.impl.util.ResourceLocationComparator;
@@ -7,7 +8,7 @@ import dev.nolij.nolijium.impl.util.Alignment;
 import dev.nolij.nolijium.impl.util.DetailLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.embeddedt.embeddium.api.OptionGUIConstructionEvent;
 import org.embeddedt.embeddium.api.eventbus.EventHandlerRegistrar;
 import org.embeddedt.embeddium.api.options.OptionIdentifier;
@@ -447,11 +448,11 @@ public class NolijiumEmbeddiumConfigScreen implements EventHandlerRegistrar.Hand
 		
 		final OptionGroup.Builder particlesByIdBuilder = OptionGroup.createBuilder().setId(id("particles_by_id"));
 		
-		for (final ResourceLocation particleTypeId :
+		for (final Identifier particleTypeId :
 			BuiltInRegistries.PARTICLE_TYPE.keySet()
 				.stream()
 				.sorted(ResourceLocationComparator.INSTANCE)
-				.toArray(ResourceLocation[]::new)) {
+				.toArray(Identifier[]::new)) {
 			final String name = particleTypeId.toString();
 			particlesByIdBuilder.add(OptionImpl.createBuilder(boolean.class, storage)
 				.setId(id("enable_particle/" + name.replace(':', '/'), boolean.class))
@@ -594,3 +595,4 @@ public class NolijiumEmbeddiumConfigScreen implements EventHandlerRegistrar.Hand
 	}
 	
 }
+*///? }

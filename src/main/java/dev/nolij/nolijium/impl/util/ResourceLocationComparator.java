@@ -1,20 +1,20 @@
 package dev.nolij.nolijium.impl.util;
 
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Comparator;
 
-public final class ResourceLocationComparator implements Comparator<ResourceLocation> {
+public final class ResourceLocationComparator implements Comparator<Identifier> {
 	
 	public static final ResourceLocationComparator INSTANCE = new ResourceLocationComparator();
 	
-	private static boolean isVanillaNamespace(ResourceLocation location) {
+	private static boolean isVanillaNamespace(Identifier location) {
 		return location.getNamespace().equals("minecraft");
 	}
 	
 	@Override
-	public int compare(ResourceLocation left, ResourceLocation right) {
+	public int compare(Identifier left, Identifier right) {
 		final boolean leftIsVanilla = isVanillaNamespace(left);
 		final boolean rightIsVanilla = isVanillaNamespace(right);
 		if (leftIsVanilla ^ rightIsVanilla) {

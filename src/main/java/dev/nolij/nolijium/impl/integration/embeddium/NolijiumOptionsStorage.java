@@ -1,4 +1,5 @@
-package dev.nolij.nolijium.impl.integration.embeddium;
+//? if embeddium {
+/*package dev.nolij.nolijium.impl.integration.embeddium;
 
 import dev.nolij.nolijium.impl.Nolijium;
 import dev.nolij.nolijium.impl.config.NolijiumConfigImpl;
@@ -19,3 +20,4 @@ public class NolijiumOptionsStorage implements OptionStorage<NolijiumConfigImpl>
 	}
 	
 }
+*///? }

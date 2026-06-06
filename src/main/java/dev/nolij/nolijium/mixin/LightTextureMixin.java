@@ -1,4 +1,5 @@
-package dev.nolij.nolijium.mixin;
+//? if <26.1 {
+/*package dev.nolij.nolijium.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -75,3 +76,4 @@ public class LightTextureMixin {
 	}
 	
 }
+*///? }

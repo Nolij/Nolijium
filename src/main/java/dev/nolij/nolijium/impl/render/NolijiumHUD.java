@@ -8,7 +8,7 @@ import dev.nolij.nolijium.impl.util.Alignment;
 import dev.nolij.nolijium.impl.util.DetailLevel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -226,7 +226,7 @@ public abstract class NolijiumHUD {
 				(Nolijium.config.hudAlignmentY == Alignment.Y.TOP && isDebugScreenOpen());
 	}
 	
-	private void onFrame(@NotNull GuiGraphics guiGraphics) {
+	private void onFrame(@NotNull GuiGraphicsExtractor guiGraphics) {
 		screenWidth = guiGraphics.guiWidth();
 		screenHeight = guiGraphics.guiHeight();
 		
@@ -254,39 +254,39 @@ public abstract class NolijiumHUD {
 		lastFrameTimestamp = timestamp;
 	}
 	
-	protected void render(@NotNull GuiGraphics guiGraphics) {
+	protected void render(@NotNull GuiGraphicsExtractor guiGraphics) {
 		if (isHidden())
 			return;
 		
 		onFrame(guiGraphics);
 		
-		//noinspection deprecation
-		guiGraphics.drawManaged(() -> {
-			final double timestamp = lastFrameTimestamp * 1E-9D;
-			
-			var linePosY = posY;
-			final var shift = 1D / ((double) lines.size() * 2);
-			for (int i = 0; i < lines.size(); i++) {
-				final Line line = lines.get(i);
-				if (!line.text.isEmpty()) {
-					if (background)
-						guiGraphics.fill(
-							line.posX - 2, linePosY,
-							line.posX + line.width + (Nolijium.config.hudShadow ? 2 : 1), linePosY + LINE_HEIGHT,
-							BACKGROUND_COLOUR);
-					
-					guiGraphics.drawString(
-						FONT, line.text,
-						line.posX, linePosY + 2,
-						Nolijium.hudChromaProvider != null 
-							? Nolijium.hudChromaProvider.chroma(timestamp, i * shift) | 0xFF000000
-							: TEXT_COLOUR, 
-						Nolijium.config.hudShadow);
-				}
+		final double timestamp = lastFrameTimestamp * 1E-9D;
+		
+		var linePosY = posY;
+		final var shift = 1D / ((double) lines.size() * 2);
+		for (int i = 0; i < lines.size(); i++) {
+			final Line line = lines.get(i);
+			if (!line.text.isEmpty()) {
+				if (background)
+					guiGraphics.fill(
+						line.posX - 2, linePosY,
+						line.posX + line.width + (Nolijium.config.hudShadow ? 2 : 1), linePosY + LINE_HEIGHT,
+						BACKGROUND_COLOUR);
 				
-				linePosY += LINE_HEIGHT;
+				//? if <26.1 {
+				/*guiGraphics.drawString(
+				*///? } else
+				guiGraphics.text(
+					FONT, line.text,
+					line.posX, linePosY + 2,
+					Nolijium.hudChromaProvider != null 
+						? Nolijium.hudChromaProvider.chroma(timestamp, i * shift) | 0xFF000000
+						: TEXT_COLOUR, 
+					Nolijium.config.hudShadow);
 			}
-		});
+			
+			linePosY += LINE_HEIGHT;
+		}
 	}
 	
 	private static class SystemStatsThread extends Thread {

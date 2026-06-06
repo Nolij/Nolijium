@@ -3,6 +3,7 @@ package dev.nolij.nolijium.mixin;
 import dev.nolij.nolijium.impl.Nolijium;
 import dev.nolij.nolijium.impl.config.NolijiumConfigImpl;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -38,7 +39,14 @@ public class ChatScreenMixin {
 	}
 	
 	@Inject(method = "keyPressed", at = @At("HEAD"))
-	public void nolijium$keyPressed$HEAD(int keyCode, int p_95592_, int p_95593_, CallbackInfoReturnable<Boolean> cir) {
+	public void nolijium$keyPressed$HEAD(
+		//? if <26.1 {
+		/*int keyCode, int p_95592_, int p_95593_,
+		*///? } else
+		KeyEvent event,
+		CallbackInfoReturnable<Boolean> cir) {
+		//? if >=26.1
+		int keyCode = event.key();
 		if (keyCode == 256 &&
 			Nolijium.config.rememberChatBarContents == NolijiumConfigImpl.RememberChatBarContents.UNTIL_USER_CLOSED) {
 			nolijium$rememberedMessage = null;

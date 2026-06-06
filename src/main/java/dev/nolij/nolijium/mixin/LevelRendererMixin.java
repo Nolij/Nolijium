@@ -8,7 +8,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nolij.libnolij.util.ColourUtil;
 import dev.nolij.nolijium.impl.Nolijium;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+//? if <26.1
+//import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
 	
-	@WrapOperation(
+	//? if <26.1 {
+	/*@WrapOperation(
 		method = "renderHitOutline", 
 		at = @At(
 			value = "INVOKE", 
@@ -43,8 +45,30 @@ public class LevelRendererMixin {
 		
 		original.call(poseStack, vertexConsumer, shape, x, y, z, red, green, blue, alpha);
 	}
+	*///? } else {
+	@WrapOperation(
+		method = "renderHitOutline",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/ShapeRenderer;renderShape(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/phys/shapes/VoxelShape;DDDIF)V"
+		)
+	)
+	public void nolijium$renderHitOutline$renderShape(PoseStack poseStack, VertexConsumer vertexConsumer, VoxelShape shape, double x, double y, double z, int color, float width, Operation<Void> original) {
+		final var colour = Nolijium.transformBlockOutlineColour(System.nanoTime() * 1E-9D, color);
+		
+		if (Nolijium.blockChromaProvider != null && (
+			Nolijium.config.blockShapeOverlayOverride > 0 ||
+				Nolijium.config.chromaBlockShapeOverlay > 0)) {
+			Nolijium.focusedBlockPosition = new Vec3(x, y, z);
+			Nolijium.focusedBlockShape = shape;
+		}
+		
+		original.call(poseStack, vertexConsumer, shape, x, y, z, colour, width);
+	}
+	//? }
 	
-	@WrapWithCondition(
+	//? if <26.1 {
+	/*@WrapWithCondition(
 		method = "renderLevel",
 		at = @At(
 			value = "INVOKE", 
@@ -55,6 +79,7 @@ public class LevelRendererMixin {
 		return !Nolijium.config.disableWeatherRendering;
 	}
 	
+	
 	@ModifyConstant(method = "drawStars", constant = @Constant(intValue = 1500))
 	public int nolijium$drawStars$1500(int constant) {
 		return Nolijium.config.starCount;
@@ -64,5 +89,5 @@ public class LevelRendererMixin {
 	public float nolijium$drawStars$0_1F(float constant) {
 		return Nolijium.config.starScale;
 	}
-	
+	*///? }
 }

@@ -5,7 +5,7 @@ plugins {
 	id("org.taumc.gradle.versioning")
 	id("org.taumc.gradle.publishing")
 }
-stonecutter active "21.1"
+stonecutter active "26.1.2"
 
 operator fun String.invoke(): String = project.properties[this] as? String ?: error("Property $this not found")
 
@@ -58,5 +58,28 @@ tau.publishing.publish {
 		avatarURL = iconURL
 
 		releasePreset(modName = "Nolijium")
+	}
+}
+
+stonecutter.parameters {
+	constants {
+		put("embeddium", project.properties.contains("embeddium_version"))
+	}
+	
+	replacements.string {
+		direction = eval(current.version, ">=21.11")
+		replace("net.minecraft.resources.ResourceLocation", "net.minecraft.resources.Identifier")
+	}
+
+	replacements.regex(eval(current.version, ">=21.11")) {
+		replace("\\bResourceLocation\\b" to "Identifier", "\\bIdentifier\\b" to "ResourceLocation")
+	}
+
+	replacements.regex(eval(current.version, ">=26.1")) {
+		replace("\\bGuiGraphics\\b" to "GuiGraphicsExtractor", "\\bGuiGraphicsExtractor\\b" to "GuiGraphics")
+	}
+
+	replacements.string(eval(current.version, ">=26.1")) {
+		replace("net.minecraft.client.renderer.RenderType", "net.minecraft.client.renderer.rendertype.RenderType")
 	}
 }

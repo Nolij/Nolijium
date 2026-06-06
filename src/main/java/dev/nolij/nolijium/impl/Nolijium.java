@@ -1,6 +1,7 @@
 package dev.nolij.nolijium.impl;
 
 //? if >=21.1 {
+import dev.nolij.nolijium.impl.duck.ISkyRenderer;
 import dev.nolij.nolijium.impl.render.NolijiumHUDRenderLayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -10,12 +11,12 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 //?} else {
-/*import net.minecraftforge.client.ConfigScreenHandler;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+/*import net.neoforged.neoforge.client.ConfigScreenHandler;
+import net.neoforged.neoforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.neoforge.event.TickEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
 import dev.nolij.nolijium.impl.render.NolijiumHUDOverlay;
 *///?}
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -27,10 +28,8 @@ import dev.nolij.libnolij.util.MathUtil;
 import dev.nolij.nolijium.impl.render.ChromaShapeRenderer;
 import dev.nolij.nolijium.impl.render.NolijiumLightOverlayRenderer;
 import dev.nolij.nolijium.impl.config.NolijiumConfigImpl;
-import dev.nolij.nolijium.impl.integration.embeddium.NolijiumEmbeddiumConfigScreen;
 import dev.nolij.nolijium.impl.util.PlatformUtil;
 import dev.nolij.nolijium.mixin.LevelRendererAccessor;
-import dev.nolij.nolijium.mixin.LightTextureAccessor;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
@@ -41,14 +40,16 @@ import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.RenderType;
+//? if <26.1 {
+/*import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+*///? }
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -124,14 +125,20 @@ public class Nolijium {
 		modEventBus.addListener(this::onRegisterGuiLayers);
 		modEventBus.addListener(this::onRegisterKeyMappings);
 		gameBus.addListener(EventPriority.HIGHEST, this::onAddToast);
-		gameBus.addListener(EventPriority.HIGHEST, this::onRenderTooltip);
+		//gameBus.addListener(EventPriority.HIGHEST, this::onRenderTooltip);
 		gameBus.addListener(EventPriority.HIGHEST, this::renderFog);
-		gameBus.addListener(this::renderLevelStage);
+		//gameBus.addListener(this::renderLevelStage);
 		gameBus.addListener(this::onChunkUnload);
 		gameBus.addListener(this::onTick);
 		
-		if (REFRACTION.getClassOrNull("org.embeddedt.embeddium.api.OptionGUIConstructionEvent") != null)
-			new NolijiumEmbeddiumConfigScreen();
+		gameBus.addListener((RegisterKeyMappingsEvent ev) -> {
+			ev.registerCategory(NolijiumKeyBind.CategoryHolder.CATEGORY);
+		});
+		
+		//? if embeddium {
+		/*if (REFRACTION.getClassOrNull("org.embeddedt.embeddium.api.OptionGUIConstructionEvent") != null)
+			new dev.nolij.nolijium.impl.integration.embeddium.NolijiumEmbeddiumConfigScreen();
+		*///? }
 	}
 	
 	public static @Nullable IChromaProvider blockChromaProvider = null;
@@ -139,7 +146,7 @@ public class Nolijium {
 	public static @Nullable IChromaProvider tooltipBackgroundChromaProvider = null;
 	public static @Nullable IChromaProvider hudChromaProvider = null;
 	
-	public static Set<ResourceLocation> blockedParticleTypeIDs = Set.of();
+	public static Set<Identifier> blockedParticleTypeIDs = Set.of();
 	
 	private static void onConfigReload(NolijiumConfigImpl config) {
 		Nolijium.config = config;
@@ -152,17 +159,27 @@ public class Nolijium {
 		//noinspection DataFlowIssue
 		blockedParticleTypeIDs = config.hideParticlesByID
 			.stream()
-			.map(ResourceLocation::tryParse)
+			.map(Identifier::tryParse)
 			.collect(Collectors.toUnmodifiableSet());
-		
-		//noinspection ConstantValue
+
+		// TODO: Check if this is needed. It looks like the texture would refresh anyway within 1 tick.
+		//? if <26.1 {
+		/*//noinspection ConstantValue
 		if (config.enableGamma && Minecraft.getInstance().gameRenderer != null)
-			((LightTextureAccessor) Minecraft.getInstance().gameRenderer.lightTexture()).nolijium$setUpdateLightTexture(true);
+			((dev.nolij.nolijium.mixin.LightTextureAccessor) Minecraft.getInstance().gameRenderer.lightTexture()).nolijium$setUpdateLightTexture(true);
+		*///?}
 		
-		//noinspection ConstantValue
+		//? if <26.1 {
+		/*//noinspection ConstantValue
 		if (Minecraft.getInstance().levelRenderer != null)
 			RenderSystem.recordRenderCall(() ->
 				((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).nolijium$createStars());
+		*///? } else {
+		Minecraft.getInstance().schedule(() -> {
+			var skyRenderer = ((LevelRendererAccessor)Minecraft.getInstance().levelRenderer).nolijium$skyRenderer();
+			((ISkyRenderer)skyRenderer).nolijium$rebuildStars();
+		});
+		//? }
 	}
 	
 	public static int transformBlockOutlineColour(double timestamp, int colour) {
@@ -193,10 +210,27 @@ public class Nolijium {
 	}
 	
 	private static Component getTooltipInfo(ClickEvent clickEvent) {
+		//? if <26.1 {
+		/*var action = clickEvent.getAction();
+		var value = clickEvent.getValue();
+		*///? } else {
+		var action = clickEvent.action();
+		Object value = switch (clickEvent) {
+			case ClickEvent.ChangePage c -> c.page();
+			case ClickEvent.CopyToClipboard c -> c.value();
+			case ClickEvent.Custom c -> c.id();
+			case ClickEvent.OpenFile c -> c.path();
+			case ClickEvent.OpenUrl c -> c.uri();
+			case ClickEvent.RunCommand c -> c.command();
+			case ClickEvent.ShowDialog c -> c.dialog().unwrapKey().map(k -> k.identifier().toString()).orElse("unknown dialog");
+			case ClickEvent.SuggestCommand c -> c.command();
+			default -> "unknown";
+		};
+		//? }
 		return Component.translatable(
 				"nolijium.tooltip_info",
-				PlatformUtil.getClickActionName(clickEvent.getAction()).toUpperCase(),
-				clickEvent.getValue())
+				PlatformUtil.getClickActionName(action).toUpperCase(),
+				value)
 			.withStyle(ChatFormatting.DARK_GRAY);
 	}
 	
@@ -214,7 +248,9 @@ public class Nolijium {
 				if (hoverEvent == null) {
 					newTooltip.append(tooltipInfo);
 				} else {
-					final Component text = hoverEvent.getValue(HoverEvent.Action.SHOW_TEXT);
+					// TODO better abstraction
+					//? if <26.1 {
+					/*final Component text = hoverEvent.getValue(HoverEvent.Action.SHOW_TEXT);
 					
 					if (text != null) {
 						newTooltip.append(text).append("\n");
@@ -237,11 +273,32 @@ public class Nolijium {
 							}
 						}
 					}
+					*///? } else {
+					switch (hoverEvent) {
+						case HoverEvent.ShowText h -> newTooltip.append(h.value()).append("\n");
+						case HoverEvent.ShowEntity h -> {
+							for (var line : h.entity().getTooltipLines()) {
+								newTooltip.append(line).append("\n");
+							}
+						}
+						case HoverEvent.ShowItem h -> {
+							for (var line : Screen.getTooltipFromItem(Minecraft.getInstance(), h.item().create())) {
+								newTooltip.append(line).append("\n");
+							}
+						}
+						default -> {
+							return hoverEvent;
+						}
+					}
+					//? }
 					
 					newTooltip.append("\n").append(tooltipInfo);
 				}
 				
-				return new HoverEvent(HoverEvent.Action.SHOW_TEXT, newTooltip);
+				//? if <26.1 {
+				/*return new HoverEvent(HoverEvent.Action.SHOW_TEXT, newTooltip);
+				*///? } else
+				return new HoverEvent.ShowText(newTooltip);
 			}
 			
 			return hoverEvent;
@@ -293,7 +350,7 @@ public class Nolijium {
 	
 	//? if >=21.1 {
 	private void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MOD_ID, "hud"), new NolijiumHUDRenderLayer());
+		event.registerAboveAll(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new NolijiumHUDRenderLayer());
 	}
 	//? } else {
 	/*private void onRegisterGuiLayers(RegisterGuiOverlaysEvent event) {
@@ -309,37 +366,46 @@ public class Nolijium {
 			event.setCanceled(true);
 	}
 	
-	private void onRenderTooltip(RenderTooltipEvent.Color event) {
-		if (config.tooltipColourOverride) {
-			event.setBorderStart(config.tooltipBorderStart);
-			event.setBorderEnd(config.tooltipBorderEnd);
-			event.setBackgroundStart(config.tooltipBackgroundStart);
-			event.setBackgroundEnd(config.tooltipBackgroundEnd);
-			
-			return;
-		}
-		
-		final double timestamp = System.nanoTime() * 1E-9D;
-		
-		if (Nolijium.tooltipBorderChromaProvider != null) {
-			event.setBorderStart(Nolijium.tooltipBorderChromaProvider.chroma(timestamp, 0) | 0xFF000000);
-			event.setBorderEnd(Nolijium.tooltipBorderChromaProvider.chroma(timestamp, 0.2D) | 0xFF000000);
-		}
-		if (Nolijium.tooltipBackgroundChromaProvider != null) {
-			event.setBackgroundStart(Nolijium.tooltipBackgroundChromaProvider.chroma(timestamp, 0, 0.25D) | 0xFF000000);
-			event.setBackgroundEnd(Nolijium.tooltipBackgroundChromaProvider.chroma(timestamp, 0.2D, 0.25D) | 0xFF000000);
-		}
-	}
+//	private void onRenderTooltip(RenderTooltipEvent.Color event) {
+//		if (config.tooltipColourOverride) {
+//			event.setBorderStart(config.tooltipBorderStart);
+//			event.setBorderEnd(config.tooltipBorderEnd);
+//			event.setBackgroundStart(config.tooltipBackgroundStart);
+//			event.setBackgroundEnd(config.tooltipBackgroundEnd);
+//			
+//			return;
+//		}
+//		
+//		final double timestamp = System.nanoTime() * 1E-9D;
+//		
+//		if (Nolijium.tooltipBorderChromaProvider != null) {
+//			event.setBorderStart(Nolijium.tooltipBorderChromaProvider.chroma(timestamp, 0) | 0xFF000000);
+//			event.setBorderEnd(Nolijium.tooltipBorderChromaProvider.chroma(timestamp, 0.2D) | 0xFF000000);
+//		}
+//		if (Nolijium.tooltipBackgroundChromaProvider != null) {
+//			event.setBackgroundStart(Nolijium.tooltipBackgroundChromaProvider.chroma(timestamp, 0, 0.25D) | 0xFF000000);
+//			event.setBackgroundEnd(Nolijium.tooltipBackgroundChromaProvider.chroma(timestamp, 0.2D, 0.25D) | 0xFF000000);
+//		}
+//	}
 	
 	private void renderFog(ViewportEvent.RenderFog event) {
 		if (event.getType() != FogType.NONE)
 			return;
 		
+		boolean isSkyFog;
+		//? if <26.1 {
+		/*isSkyFog = event.getMode() == FogRenderer.FogMode.FOG_SKY;
+		*///? } else {
+		isSkyFog = false;
+		//? }
+		
 		if (Nolijium.config.disableFog) {
-			if (event.getMode() == FogRenderer.FogMode.FOG_SKY)
+			//? if <26.1 {
+			/*if (isSkyFog)
 				return;
 			
 			event.setCanceled(true);
+			*///? }
 			
 			event.setNearPlaneDistance(Float.MAX_VALUE);
 			event.setFarPlaneDistance(Float.MAX_VALUE);
@@ -347,40 +413,43 @@ public class Nolijium {
 		}
 		
 		if (Nolijium.config.fogOverride != 0) {
-			event.setCanceled(true);
+			//? if <26.1
+			//event.setCanceled(true);
 			final float distance = Nolijium.config.fogOverride * 16;
 			
-			if (event.getMode() != FogRenderer.FogMode.FOG_SKY)
+			if (!isSkyFog)
 				event.setNearPlaneDistance(distance - (float) MathUtil.clamp(distance * 0.1D, 4D, 64D));
 			event.setFarPlaneDistance(distance);
 		} else if (Nolijium.config.fogMultiplier != 1F) {
-			event.setCanceled(true);
+			//? if <26.1
+			//event.setCanceled(true);
 			
 			event.scaleNearPlaneDistance(Nolijium.config.fogMultiplier);
 			event.scaleFarPlaneDistance(Nolijium.config.fogMultiplier);
 		}
 		
-		if (event.getMode() != FogRenderer.FogMode.FOG_SKY &&
+		if (!isSkyFog &&
 			Nolijium.config.fogStartMultiplier != 1F) {
-			event.setCanceled(true);
+			//? if <26.1
+			//event.setCanceled(true);
 			
 			event.scaleNearPlaneDistance(Nolijium.config.fogStartMultiplier);
 		}
 	}
 	
-	private void renderLevelStage(RenderLevelStageEvent event) {
-		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
-			NolijiumLightOverlayRenderer.render(
-				event.getCamera(),
-				//? if >=21.1 {
-				event.getModelViewMatrix(),
-				//? } else
-				//event.getPoseStack(), 
-				RenderType.cutout());
-		} else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-			renderAfterTranslucentBlocks(event.getPoseStack());
-		}
-	}
+//	private void renderLevelStage(RenderLevelStageEvent event) {
+//		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+//			NolijiumLightOverlayRenderer.render(
+//				event.getCamera(),
+//				//? if >=21.1 {
+//				event.getModelViewMatrix(),
+//				//? } else
+//				//event.getPoseStack(), 
+//				RenderType.cutout());
+//		} else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+//			renderAfterTranslucentBlocks(event.getPoseStack());
+//		}
+//	}
 	
 	private void onChunkUnload(ChunkEvent.Unload event) {
 		if (event.getLevel().isClientSide()) {

@@ -43,11 +43,12 @@ buildConfig {
 
 java {
 	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(21))
+		languageVersion.set(JavaLanguageVersion.of(javaVersion.majorVersion))
 	}
 }
 
 tasks.withType<JavaCompile> {
+	options.compilerArgs.addAll(arrayOf("-Xmaxerrs", "1000"))
 	options.compilerArgs.addAll(arrayOf("-Xplugin:Manifold no-bootstrap"))
 }
 
@@ -62,6 +63,8 @@ tasks.named<ProcessResources>("processResources") {
 		.filterValues { value -> value is String }
 		.mapValues { entry -> entry.value as String })
 	props["mod_version"] = project.version.toString()
+	
+	props.putIfAbsent("embeddium_range", "*")
 	
 	exclude(when (modLoader) {
 		ModLoader.LEXFORGE -> "META-INF/neoforge.mods.toml"
@@ -99,7 +102,7 @@ val modDevExtension: ModDevExtension = when (modLoader) {
 }
 
 modDevExtension.apply {
-	project.properties["parchment_version"]?.toString().let { parchmentVer ->
+	project.properties["parchment_version"]?.toString()?.let { parchmentVer ->
 		parchment {
 			minecraftVersion = mcVersion.mojangName
 			mappingsVersion = parchmentVer
@@ -165,10 +168,12 @@ dependencies {
 		jarJar("io.github.llamalad7:mixinextras-forge:${"mixinextras_version"()}")
 	}
 	
-	val embeddiumConfig = configurations.named(if (modLoader == ModLoader.LEXFORGE) { "compileOnly" } else { "implementation" })
+	if (project.properties.contains("embeddium_version")) {
+		val embeddiumConfig = configurations.named(if (modLoader == ModLoader.LEXFORGE) { "compileOnly" } else { "implementation" })
 
-	embeddiumConfig("org.embeddedt:embeddium-${mcVersion.mojangName}:${"embeddium_version"()}") {
-		isTransitive = false
+		embeddiumConfig("org.embeddedt:embeddium-${mcVersion.mojangName}:${"embeddium_version"()}") {
+			isTransitive = false
+		}
 	}
 }
 

@@ -7,8 +7,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin(Font.class)
+//? if <26.1 {
+/*@Mixin(Font.class)
 public class FontMixin {
 	
 	@WrapMethod(method = "drawInternal(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;IIZ)I")
@@ -28,3 +31,12 @@ public class FontMixin {
 	}
 	
 }
+*///? } else {
+@Mixin(targets = {"net/minecraft/client/gui/Font$PreparedTextBuilder"})
+public class FontMixin {
+	@ModifyVariable(method = "/<init>/", at = @At("HEAD"), name = "drawShadow", argsOnly = true)
+	private boolean nolijium$forceDisableShadow(boolean arg) {
+		return arg && !Nolijium.config.disableFontShadows;
+	}
+}
+//? }

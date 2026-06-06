@@ -1,12 +1,16 @@
 package dev.nolij.nolijium.impl.render;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
+//? if <26.1 {
+/*import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.util.FastColor;
+*///? }
 import dev.nolij.nolijium.impl.Nolijium;
 import dev.nolij.nolijium.impl.util.PlatformUtil;
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
@@ -14,12 +18,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -55,14 +60,13 @@ public class NolijiumLightOverlayRenderer {
 	 */
 	private static final int MINIMUM_LIGHT_LEVEL_FOR_INVISIBLE = 8;
 	
-	/**
-	 * The overlay color for light level 0.
-	 */
-	private static final int COLOR_BLOCK_LIGHT_0 = FastColor.ABGR32.color(255, 255, 0, 0);
-	/**
-	 * The overlay color for light levels 1 through 7.
-	 */
+	//? if <26.1 {
+	/*private static final int COLOR_BLOCK_LIGHT_0 = FastColor.ABGR32.color(255, 255, 0, 0);
 	private static final int COLOR_BLOCK_LIGHT_1_TO_7 = FastColor.ABGR32.color(255, 255, 255, 0);
+	*///? } else {
+	private static final int COLOR_BLOCK_LIGHT_0 = ARGB.toABGR(ARGB.color(255, 255, 0, 0));
+	private static final int COLOR_BLOCK_LIGHT_1_TO_7 = ARGB.toABGR(ARGB.color(255, 255, 255, 0));
+	//? }
 	
 	/**
 	 * The current marker version, incremented each time a section is invalidated. This is used to regenerate the
@@ -75,7 +79,8 @@ public class NolijiumLightOverlayRenderer {
 	 */
 	private static BlockPos lastCameraPosition = BlockPos.ZERO;
 	
-	private static final RenderType LIGHT_OVERLAY = RenderType.create(
+	//? if <26.1 {
+	/*private static final RenderType LIGHT_OVERLAY = RenderType.create(
 		"nolijium_light_overlay", 
 		DefaultVertexFormat.POSITION_COLOR_NORMAL, 
 		VertexFormat.Mode.LINES, 
@@ -89,20 +94,18 @@ public class NolijiumLightOverlayRenderer {
 			.setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
 			.setCullState(RenderStateShard.NO_CULL)
 			.createCompositeState(false));
+	*///? }
 	
 	/**
 	 * A small wrapper class holding the current vertex buffer and the marker version it corresponds to.
 	 */
-	@SuppressWarnings("ClassCanBeRecord")
-	private static final class RenderedLightOverlays implements AutoCloseable {
-		public final VertexBuffer buffer;
-		public final int updateVersion;
-		
-		private RenderedLightOverlays(VertexBuffer buffer, int updateVersion) {
-			this.buffer = buffer;
-			this.updateVersion = updateVersion;
-		}
-		
+	private record RenderedLightOverlays(
+		//? if <26.1 {
+		/*VertexBuffer buffer,
+		*///? } else
+		GpuBuffer buffer,
+		int updateVersion
+	) implements AutoCloseable {
 		@Override
 		public void close() {
 			if (buffer != null) {
@@ -155,10 +158,17 @@ public class NolijiumLightOverlayRenderer {
 			return;
 		}
 		
-		int minSection = level.getMinSection(), maxSection = level.getMaxSection();
+		//? if <26.1 {
+		/*int minSection = level.getMinSection(), maxSection = level.getMaxSection();
 		for (int i = minSection; i <= maxSection; i++) {
 			invalidateSection(SectionPos.asLong(pos.x, i, pos.z));
 		}
+		*///? } else {
+		int minSection = level.getMinSectionY(), maxSection = level.getMaxSectionY();
+		for (int i = minSection; i <= maxSection; i++) {
+			invalidateSection(SectionPos.asLong(pos.x(), i, pos.z()));
+		}
+		//? }
 	}
 	
 	/**
@@ -187,8 +197,12 @@ public class NolijiumLightOverlayRenderer {
 	 * invalidation}
 	 */
 	private static boolean bufferNeedsUpdate(Camera camera) {
+		//? if <26.1 {
+		/*var pos = camera.getBlockPosition();
+		*///? } else
+		var pos = camera.blockPosition();
 		return currentLightOverlayBuffer == null
-			|| !lastCameraPosition.equals(camera.getBlockPosition())
+			|| !lastCameraPosition.equals(pos)
 			|| currentLightOverlayBuffer.updateVersion != currentUpdateVersion;
 	}
 	
@@ -220,15 +234,21 @@ public class NolijiumLightOverlayRenderer {
 		
 		// Check if we can reuse the previously generated GPU vertex buffer
 		if (bufferNeedsUpdate(camera)) {
-			//? if >=21.1 {
-			var bufferBuilder = Tesselator.getInstance().begin(LIGHT_OVERLAY.mode(), LIGHT_OVERLAY.format());
-			//? } else {
+			//? if >=26.1 {
+			var bufferBuilder = Tesselator.getInstance().begin(RenderTypes.lines().mode(), RenderTypes.lines().format());
+			//? } else if >=21.1 {
+			/*var bufferBuilder = Tesselator.getInstance().begin(LIGHT_OVERLAY.mode(), LIGHT_OVERLAY.format());
+			*///? } else {
 			/*var bufferBuilder = Tesselator.getInstance().getBuilder();
 			bufferBuilder.begin(LIGHT_OVERLAY.mode(), LIGHT_OVERLAY.format());
 			*///? }
-			int camPosX = camera.getBlockPosition().getX();
-			int camPosY = camera.getBlockPosition().getY();
-			int camPosZ = camera.getBlockPosition().getZ();
+			//? if <26.1 {
+			/*var cameraPos = camera.getBlockPosition();
+			 *///? } else
+			var cameraPos = camera.blockPosition();
+			int camPosX = cameraPos.getX();
+			int camPosY = cameraPos.getY();
+			int camPosZ = cameraPos.getZ();
 			
 			// Loop through all sections needed to capture blocks at the specified radius
 			int camMinSectionX = (camPosX - BLOCK_RADIUS) >> 4;
@@ -256,7 +276,7 @@ public class NolijiumLightOverlayRenderer {
 			}
 			
 			// Store the necessary cache keys & upload the completed buffer to the GPU if it's not empty
-			lastCameraPosition = camera.getBlockPosition().immutable();
+			lastCameraPosition = cameraPos.immutable();
 			
 			if(currentLightOverlayBuffer != null) {
 				currentLightOverlayBuffer.close();
@@ -270,19 +290,25 @@ public class NolijiumLightOverlayRenderer {
 			if (data == null) {
 				currentLightOverlayBuffer = new RenderedLightOverlays(null, currentUpdateVersion);
 			} else {
-				VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+				//? if <26.1 {
+				/*VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
 				currentLightOverlayBuffer = new RenderedLightOverlays(buffer, currentUpdateVersion);
 				buffer.bind();
 				buffer.upload(data);
 				VertexBuffer.unbind();
+				*///? } else {
+				GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "nolijium light overlay", GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
+				currentLightOverlayBuffer = new RenderedLightOverlays(buffer, currentUpdateVersion);
+				//? }
 			}
 		}
 		
 		if (currentLightOverlayBuffer != null && currentLightOverlayBuffer.buffer != null) {
 			// Render the GPU-side vertex buffer at the appropriate position
+			//? if <26.1 {
+			/*var camPos = camera.getPosition();
 			LIGHT_OVERLAY.setupRenderState();
 			RenderSystem.lineWidth(Math.max(2.5F, (float)Minecraft.getInstance().getWindow().getWidth() / 1920.0F * 2.5F));
-			var camPos = camera.getPosition();
 			Vector3f cameraOffset = new Vector3f((float) (lastCameraPosition.getX() - camPos.x), (float) (lastCameraPosition.getY() - camPos.y), (float) (lastCameraPosition.getZ() - camPos.z));
 			//? if >=21.1 {
 			Matrix4fStack matrix4fstack = RenderSystem.getModelViewStack();
@@ -291,26 +317,30 @@ public class NolijiumLightOverlayRenderer {
 			matrix4fstack.translate(cameraOffset);
 			RenderSystem.applyModelViewMatrix();
 			//? } else {
-			/*poseStack.pushPose();
+			/^poseStack.pushPose();
 			poseStack.translate(cameraOffset.x(), cameraOffset.y(), cameraOffset.z());
-			*///? }
+			^///? }
 			currentLightOverlayBuffer.buffer.bind();
 			//? if >=21.1 {
 			currentLightOverlayBuffer.buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
 			//? } else {
-			/*currentLightOverlayBuffer.buffer.drawWithShader(poseStack.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-			*///? }
+			/^currentLightOverlayBuffer.buffer.drawWithShader(poseStack.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+			^///? }
 			VertexBuffer.unbind();
 			LIGHT_OVERLAY.clearRenderState();
 			//? if >=21.1 {
 			matrix4fstack.popMatrix();
 			RenderSystem.applyModelViewMatrix();
 			//? } else {
-			/*poseStack.popPose();
-			*///? }
+			/^poseStack.popPose();
+			^///? }
 			if (restoreType != null) {
 				restoreType.setupRenderState();
 			}
+			*///? } else {
+			var camPos = camera.position();
+			//TODO: implement 26.1 rendering
+			//? }
 		}
 	}
 	
