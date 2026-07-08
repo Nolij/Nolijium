@@ -40,7 +40,8 @@ public class ParticleEngineMixin {
 		return original.call(particleOptions, p_107372_, p_107373_, p_107374_, p_107375_, p_107376_, p_107377_);
 	}
 	
-	@Unique
+	//? if <26.1 {
+	/*@Unique
 	private static final Identifier nolijium$blockKey = BuiltInRegistries.PARTICLE_TYPE.getKey(ParticleTypes.BLOCK);
 	
 	@Inject(method = {"crack", "destroy"}, at = @At("HEAD"), cancellable = true)
@@ -49,5 +50,5 @@ public class ParticleEngineMixin {
 			Nolijium.blockedParticleTypeIDs.contains(nolijium$blockKey))
 			ci.cancel();
 	}
-	
+	*///? }
 }

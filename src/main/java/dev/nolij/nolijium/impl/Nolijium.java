@@ -131,7 +131,7 @@ public class Nolijium {
 		gameBus.addListener(this::onChunkUnload);
 		gameBus.addListener(this::onTick);
 		
-		gameBus.addListener((RegisterKeyMappingsEvent ev) -> {
+		modEventBus.addListener((RegisterKeyMappingsEvent ev) -> {
 			ev.registerCategory(NolijiumKeyBind.CategoryHolder.CATEGORY);
 		});
 		
@@ -175,7 +175,11 @@ public class Nolijium {
 			RenderSystem.recordRenderCall(() ->
 				((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).nolijium$createStars());
 		*///? } else {
-		Minecraft.getInstance().schedule(() -> {
+		var mc = Minecraft.getInstance();
+		if (mc == null) {
+			return;
+		}
+		mc.schedule(() -> {
 			var skyRenderer = ((LevelRendererAccessor)Minecraft.getInstance().levelRenderer).nolijium$skyRenderer();
 			((ISkyRenderer)skyRenderer).nolijium$rebuildStars();
 		});

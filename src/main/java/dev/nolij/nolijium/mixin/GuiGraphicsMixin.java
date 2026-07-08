@@ -13,7 +13,10 @@ import org.spongepowered.asm.mixin.injection.At;
 public class GuiGraphicsMixin {
 	
 	@WrapOperation(
-		method = "renderComponentHoverEffect", 
+		//? if <26.1 {
+		/*method = "renderComponentHoverEffect",
+		*///? } else
+		method = "componentHoverEffect",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/chat/Style;getHoverEvent()Lnet/minecraft/network/chat/HoverEvent;")
 	)
 	public HoverEvent nolijium$renderComponentHoverEffect$getHoverEvent(Style instance, Operation<HoverEvent> original) {

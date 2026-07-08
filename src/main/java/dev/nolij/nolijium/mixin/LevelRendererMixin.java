@@ -7,9 +7,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nolij.libnolij.util.ColourUtil;
 import dev.nolij.nolijium.impl.Nolijium;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 //? if <26.1
 //import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.WeatherEffectRenderer;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
@@ -90,4 +94,11 @@ public class LevelRendererMixin {
 		return Nolijium.config.starScale;
 	}
 	*///? }
+	
+	//? if >=26.1 {
+	@WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WeatherEffectRenderer;tickRainParticles(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/Camera;ILnet/minecraft/server/level/ParticleStatus;I)V"))
+	public boolean nolijium$tick$tickRain(WeatherEffectRenderer instance, ClientLevel level, Camera camera, int ticks, ParticleStatus particleStatus, int weatherRadius) {
+		return !Nolijium.config.disableWeatherTicking;
+	} 
+	//? }
 }

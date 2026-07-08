@@ -1,26 +1,19 @@
 package dev.nolij.nolijium.mixin;
 
 //? if >=21.1 {
-import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.vertex.Tesselator;
 //?} else {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import dev.nolij.nolijium.impl.Nolijium;
 import dev.nolij.nolijium.impl.render.NolijiumLightOverlayRenderer;
 import dev.nolij.nolijium.impl.render.BlockOutlineMultiBufferSourceWrapper;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.LevelRenderer;
+	import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import org.joml.Matrix4f;
-import org.spongepowered.asm.mixin.Mixin;
+	import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+	import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = LevelRenderer.class, priority = 1100)
 public class LevelRendererNeoMixin {
@@ -32,8 +25,26 @@ public class LevelRendererNeoMixin {
 		NolijiumLightOverlayRenderer.invalidateSection(x, y - 1, z);
 	}
 	
-	//? if >=21.1 {
-	@WrapWithCondition(
+	//? if >=26.1 {
+	@ModifyVariable(method = "renderLevel", at = @At("HEAD"), name = "shouldRenderSky", argsOnly = true)
+	private boolean nolijium$renderLevel$disableSky(boolean renderSky) {
+		return renderSky && !Nolijium.config.disableSky;
+	}
+	
+	@ModifyVariable(method = "renderBlockOutline", at = @At("HEAD"), name = "bufferSource", argsOnly = true)
+	private MultiBufferSource.BufferSource wrapBuffersWithColor(MultiBufferSource.BufferSource original) {
+		// TODO we need to make a wrapper that extends MultiBufferSource.BufferSource rather than just using the interface
+		/*
+		if (Nolijium.blockChromaProvider != null) {
+			return new BlockOutlineMultiBufferSourceWrapper(original);
+		} else {
+			return original;
+		}
+		*/
+		return original;
+	}
+	//? } else if >=21.1 <26.1 {
+	/*@WrapWithCondition(
 		method = "renderLevel",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V")
 	)
@@ -62,7 +73,7 @@ public class LevelRendererNeoMixin {
 			return original;
 		}
 	}
-	//? } else {
+	*///? } else {
 	/*@WrapWithCondition(
 		method = "renderLevel",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V")

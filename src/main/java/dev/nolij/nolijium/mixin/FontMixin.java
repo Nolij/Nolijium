@@ -35,7 +35,7 @@ public class FontMixin {
 @Mixin(targets = {"net/minecraft/client/gui/Font$PreparedTextBuilder"})
 public class FontMixin {
 	@ModifyVariable(method = "/<init>/", at = @At("HEAD"), name = "drawShadow", argsOnly = true)
-	private boolean nolijium$forceDisableShadow(boolean arg) {
+	private static boolean nolijium$forceDisableShadow(boolean arg) {
 		return arg && !Nolijium.config.disableFontShadows;
 	}
 }
