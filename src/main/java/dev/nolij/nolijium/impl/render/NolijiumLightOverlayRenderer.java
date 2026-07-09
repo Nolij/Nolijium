@@ -1,8 +1,14 @@
 package dev.nolij.nolijium.impl.render;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 //? if <26.1 {
 /*import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -19,6 +25,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
@@ -37,9 +44,13 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.Objects;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 /**
  * The core of the light overlay renderer.
@@ -64,8 +75,8 @@ public class NolijiumLightOverlayRenderer {
 	/*private static final int COLOR_BLOCK_LIGHT_0 = FastColor.ABGR32.color(255, 255, 0, 0);
 	private static final int COLOR_BLOCK_LIGHT_1_TO_7 = FastColor.ABGR32.color(255, 255, 255, 0);
 	*///? } else {
-	private static final int COLOR_BLOCK_LIGHT_0 = ARGB.toABGR(ARGB.color(255, 255, 0, 0));
-	private static final int COLOR_BLOCK_LIGHT_1_TO_7 = ARGB.toABGR(ARGB.color(255, 255, 255, 0));
+	private static final int COLOR_BLOCK_LIGHT_0 = ARGB.color(255, 255, 0, 0);
+	private static final int COLOR_BLOCK_LIGHT_1_TO_7 = ARGB.color(255, 255, 255, 0);
 	//? }
 	
 	/**
@@ -94,7 +105,9 @@ public class NolijiumLightOverlayRenderer {
 			.setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
 			.setCullState(RenderStateShard.NO_CULL)
 			.createCompositeState(false));
-	*///? }
+	*///? } else {
+	private static final RenderPipeline LIGHT_OVERLAY = RenderPipelines.SECONDARY_BLOCK_OUTLINE;
+	//? }
 	
 	/**
 	 * A small wrapper class holding the current vertex buffer and the marker version it corresponds to.
@@ -102,8 +115,10 @@ public class NolijiumLightOverlayRenderer {
 	private record RenderedLightOverlays(
 		//? if <26.1 {
 		/*VertexBuffer buffer,
-		*///? } else
+		*///? } else {
 		GpuBuffer buffer,
+		MeshData.DrawState state,
+		//? }
 		int updateVersion
 	) implements AutoCloseable {
 		@Override
@@ -213,7 +228,7 @@ public class NolijiumLightOverlayRenderer {
 	 */
 	public static void render(Camera camera,
 							  //? if >=21.1 {
-	                          Matrix4f modelViewMatrix,
+	                          Matrix4fc modelViewMatrix,
 							  //? } else
 	                          //PoseStack poseStack,
 	                          @Nullable RenderType restoreType
@@ -235,7 +250,7 @@ public class NolijiumLightOverlayRenderer {
 		// Check if we can reuse the previously generated GPU vertex buffer
 		if (bufferNeedsUpdate(camera)) {
 			//? if >=26.1 {
-			var bufferBuilder = Tesselator.getInstance().begin(RenderTypes.lines().mode(), RenderTypes.lines().format());
+			var bufferBuilder = Tesselator.getInstance().begin(LIGHT_OVERLAY.getVertexFormatMode(), LIGHT_OVERLAY.getVertexFormat());
 			//? } else if >=21.1 {
 			/*var bufferBuilder = Tesselator.getInstance().begin(LIGHT_OVERLAY.mode(), LIGHT_OVERLAY.format());
 			*///? } else {
@@ -288,7 +303,7 @@ public class NolijiumLightOverlayRenderer {
 			/*var data = bufferBuilder.end();
 			*///? }
 			if (data == null) {
-				currentLightOverlayBuffer = new RenderedLightOverlays(null, currentUpdateVersion);
+				currentLightOverlayBuffer = new RenderedLightOverlays(null, null, currentUpdateVersion);
 			} else {
 				//? if <26.1 {
 				/*VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
@@ -298,7 +313,8 @@ public class NolijiumLightOverlayRenderer {
 				VertexBuffer.unbind();
 				*///? } else {
 				GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "nolijium light overlay", GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
-				currentLightOverlayBuffer = new RenderedLightOverlays(buffer, currentUpdateVersion);
+				currentLightOverlayBuffer = new RenderedLightOverlays(buffer, data.drawState(), currentUpdateVersion);
+				data.close();
 				//? }
 			}
 		}
@@ -339,7 +355,28 @@ public class NolijiumLightOverlayRenderer {
 			}
 			*///? } else {
 			var camPos = camera.position();
-			//TODO: implement 26.1 rendering
+			Vector3f cameraOffset = new Vector3f((float) (lastCameraPosition.getX() - camPos.x), (float) (lastCameraPosition.getY() - camPos.y), (float) (lastCameraPosition.getZ() - camPos.z));
+			Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+			modelViewStack.pushMatrix();
+			// note: 26.1 does not need the modelviewmatrix arg multiplied on
+			modelViewStack.translate(cameraOffset);
+			GpuTextureView color = Minecraft.getInstance().getMainRenderTarget().getColorTextureView();
+			GpuTextureView depth = Minecraft.getInstance().getMainRenderTarget().getDepthTextureView();
+			GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
+				.writeTransform(modelViewStack, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
+			
+			try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(() -> "Nolijium light level overlay", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+				renderPass.setPipeline(LIGHT_OVERLAY);
+				RenderSystem.bindDefaultUniforms(renderPass);
+				renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+				renderPass.setVertexBuffer(0, currentLightOverlayBuffer.buffer);
+				renderPass.setIndexBuffer(RenderSystem.getSequentialBuffer(currentLightOverlayBuffer.state().mode()).getBuffer(currentLightOverlayBuffer.state().indexCount()), currentLightOverlayBuffer.state().indexType());
+				renderPass.drawIndexed(0, 0, currentLightOverlayBuffer.state().indexCount(), 1);
+			}
+			
+			modelViewStack.popMatrix();
 			//? }
 		}
 	}

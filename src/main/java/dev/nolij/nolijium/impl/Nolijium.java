@@ -111,6 +111,7 @@ public class Nolijium {
 	public Nolijium(/*? if >=21.1 { */IEventBus modEventBus, ModContainer modContainer/*?}*/) {
 		LOGGER.info("Loading Nolijium...");
 		NolijiumConfigImpl.init(FMLPaths.CONFIGDIR.get(), CONFIG_FILE_NAME, Nolijium::onConfigReload);
+	
 		
 		//? if >=21.1 {
 		modContainer.registerExtensionPoint(IConfigScreenFactory.class, Nolijium::configScreenFactory);
@@ -127,7 +128,7 @@ public class Nolijium {
 		gameBus.addListener(EventPriority.HIGHEST, this::onAddToast);
 		//gameBus.addListener(EventPriority.HIGHEST, this::onRenderTooltip);
 		gameBus.addListener(EventPriority.HIGHEST, this::renderFog);
-		//gameBus.addListener(this::renderLevelStage);
+		gameBus.addListener(this::renderLevelStage);
 		gameBus.addListener(this::onChunkUnload);
 		gameBus.addListener(this::onTick);
 		
@@ -441,19 +442,33 @@ public class Nolijium {
 		}
 	}
 	
-//	private void renderLevelStage(RenderLevelStageEvent event) {
-//		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
-//			NolijiumLightOverlayRenderer.render(
-//				event.getCamera(),
-//				//? if >=21.1 {
-//				event.getModelViewMatrix(),
-//				//? } else
-//				//event.getPoseStack(), 
-//				RenderType.cutout());
-//		} else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-//			renderAfterTranslucentBlocks(event.getPoseStack());
-//		}
-//	}
+	//? if <26.1 {
+	/*private void renderLevelStage(RenderLevelStageEvent event) {
+		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+			NolijiumLightOverlayRenderer.render(
+				event.getCamera(),
+				//? if >=21.1 {
+				event.getModelViewMatrix(),
+				//? } else
+				//event.getPoseStack(), 
+				RenderType.cutout());
+		} else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+			renderAfterTranslucentBlocks(event.getPoseStack());
+		}
+	}
+	*///? } else {
+	private void renderLevelStage(RenderLevelStageEvent.AfterOpaqueBlocks event) {
+		// TODO: We need to switch to the RenderState paradigm to support future Minecraft versions that begin rendering
+		// on a separate thread from extraction of render states. For now we ignore the problem as 26.1 still uses the
+		// classic architecture under the hood, and the new one is pure overhead.
+		NolijiumLightOverlayRenderer.render(
+			Minecraft.getInstance().gameRenderer.getMainCamera(),
+			event.getModelViewMatrix(),
+			null
+		);
+	}
+	//? }
+	
 	
 	private void onChunkUnload(ChunkEvent.Unload event) {
 		if (event.getLevel().isClientSide()) {

@@ -34,6 +34,7 @@ public class LevelRendererNeoMixin {
 	@ModifyVariable(method = "renderBlockOutline", at = @At("HEAD"), name = "bufferSource", argsOnly = true)
 	private MultiBufferSource.BufferSource wrapBuffersWithColor(MultiBufferSource.BufferSource original) {
 		// TODO we need to make a wrapper that extends MultiBufferSource.BufferSource rather than just using the interface
+		// Until this custom outlines will still render with the default color
 		/*
 		if (Nolijium.blockChromaProvider != null) {
 			return new BlockOutlineMultiBufferSourceWrapper(original);

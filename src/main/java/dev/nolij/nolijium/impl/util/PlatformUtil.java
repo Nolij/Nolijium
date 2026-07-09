@@ -30,7 +30,7 @@ public final class PlatformUtil {
 	
 	public static void addLineVertex(PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float z, int color, float nx, float ny, float nz) {
 		//? if >=21.1 {
-		consumer.addVertex(pose, x, y, z).setColor(color).setNormal(pose, nx, ny, nz);
+		consumer.addVertex(pose, x, y, z).setColor(color).setNormal(pose, nx, ny, nz).setLineWidth(1.0f);
 		//? } else {
 		/*consumer.vertex(pose.pose(), x, y, z).color(color).normal(pose.normal(), nx, ny, nz).endVertex();
 		 *///? }
@@ -38,7 +38,7 @@ public final class PlatformUtil {
 	
 	public static void addLineVertex(VertexConsumer consumer, float x, float y, float z, int color, float nx, float ny, float nz) {
 		//? if >=21.1 {
-		consumer.addVertex(x, y, z).setColor(color).setNormal(nx, ny, nz);
+		consumer.addVertex(x, y, z).setColor(color).setNormal(nx, ny, nz).setLineWidth(1.0f);
 		//? } else {
 		/*consumer.vertex(x, y, z).color(color).normal(nx, ny, nz).endVertex();
 		 *///? }
